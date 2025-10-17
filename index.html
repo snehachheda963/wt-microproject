@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wanderlust Travel</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80') no-repeat center center fixed;
+            background-size: cover;
+            color: #333;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.85);
+            z-index: -1;
+        }
+        .header {
+            background: linear-gradient(90deg, #6a0dad, #8a2be2);
+            color: #fff;
+            padding: 20px 0;
+            text-align: center;
+            font-size: 2em;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .nav {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            background-color: rgba(75,0,130,0.9);
+            padding: 12px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav a {
+            color: #fff;
+            font-weight: bold;
+            transition: 0.3s;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+        .nav a:hover { background-color: #8a2be2; }
+        .hero {
+            position: relative;
+            text-align: center;
+            padding: 50px 20px;
+            background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80') no-repeat center center/cover;
+            background-blend-mode: multiply;
+            color: #fff;
+        }
+        .hero h1 { font-size: 48px; margin-bottom: 10px; }
+        .hero p { font-size: 18px; margin-bottom: 20px; }
+        .hero .btn { padding: 12px 20px; background: #6a0dad; color: #fff; border-radius: 8px; font-size: 16px; transition: background 0.3s; }
+        .hero .btn:hover { background: #8a2be2; }
+        .hero .btn.secondary { background: #8a2be2; }
+        .hero .btn.secondary:hover { background: #6a0dad; }
+        .stats { display: flex; justify-content: space-around; padding: 20px; background: rgba(255,255,255,0.95); border-radius: 12px; margin: 20px auto; max-width: 1200px; flex-wrap: wrap; }
+        .stats div { text-align: center; font-weight: bold; color: #4b0082; flex: 1 1 200px; margin: 10px; }
+        .content { max-width: 1200px; margin: 40px auto; padding: 0 20px; display: none; }
+        .content.active { display: block; }
+        .search-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 800px;
+            margin: 20px auto;
+        }
+        .search-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto 20px;
+        }
+        .search-container input {
+            width: 70%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        .search-container input:focus {
+            border-color: #6a0dad;
+            outline: none;
+        }
+        .search-container button {
+            background: #6a0dad;
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .search-container button:hover {
+            background: #8a2be2;
+        }
+        #results-container {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        #results-container .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+            max-width: 400px;
+            width: 100%;
+            text-align: left;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        #results-container .card:hover {
+            transform: translateY(-5px);
+        }
+        #results-container .card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px 8px 0 0;
+        }
+        #results-container .card .tour-content {
+            padding: 15px;
+        }
+        #results-container .card h3 {
+            color: #4b0082;
+            margin: 0 0 10px;
+            font-size: 1.5em;
+        }
+        #results-container .card p {
+            margin: 5px 0;
+            color: #333;
+        }
+        #results-container .card .duration,
+        #results-container .card .price,
+        #results-container .card .dates {
+            font-style: italic;
+            color: #666;
+        }
+        #results-container .card .book-btn {
+            display: inline-block;
+            background: #6a0dad;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            margin-top: 10px;
+            align-self: center;
+            transition: background 0.3s;
+        }
+        #results-container .card .book-btn:hover {
+            background: #8a2be2;
+        }
+        .destinations .grid, .categories .grid, .category-results .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .card {
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+        .card .tour-content {
+            padding: 15px;
+        }
+        .card .tour-content h3 {
+            margin: 0 0 10px;
+            color: #4b0082;
+        }
+        .card p {
+            margin: 5px 0;
+        }
+        .book-btn {
+            display: block;
+            text-align: center;
+            background: #6a0dad;
+            color: #fff;
+            padding: 12px;
+            border-radius: 0 0 12px 12px;
+            font-weight: bold;
+            transition: background 0.3s;
+            text-decoration: none;
+        }
+        .book-btn:hover {
+            background: #8a2be2;
+        }
+        .categories h2, .destinations h2 {
+            text-align: center;
+            color: #4b0082;
+        }
+        .categories p, .destinations p {
+            text-align: center;
+        }
+        .category-btn {
+            cursor: pointer;
+            padding: 15px 10px;
+            transition: all 0.3s ease;
+        }
+        .category-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+            background: linear-gradient(45deg, #6a0dad, #8a2be2);
+            color: white;
+        }
+        .category-results {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .category-results h3 {
+            color: #4b0082;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .category-results.hidden {
+            display: none;
+        }
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-style: italic;
+        }
+        .booking-form, .inquire-form {
+            max-width: 600px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.95);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .booking-form h2, .inquire-form h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #4b0082;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #4b0082;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: #6a0dad;
+            outline: none;
+        }
+        .submit-btn {
+            background: #6a0dad;
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+        }
+        .submit-btn:hover {
+            background: #8a2be2;
+        }
+        .analytics .grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .analytics .card {
+            flex: 1 1 200px;
+            text-align: center;
+            padding: 20px;
+        }
+        .chart {
+            margin-top: 20px;
+            background: rgba(255,255,255,0.95);
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 800px;
+            margin: 20px auto;
+        }
+        .footer {
+            background: #4b0082;
+            color: #fff;
+            padding: 15px;
+            text-align: center;
+            margin-top: 40px;
+        }
+        .footer a {
+            color: #fff;
+            margin: 0 10px;
+        }
+        @media (max-width: 768px) {
+            .nav { flex-direction: column; gap: 15px; }
+            .stats { flex-direction: column; gap: 10px; }
+            .hero h1 { font-size: 32px; }
+            .hero p { font-size: 16px; }
+            .analytics .grid { flex-direction: column; }
+            .search-container {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .search-container input {
+                width: 100%;
+            }
+            #results-container .card {
+                max-width: 100%;
+            }
+            .booking-form, .inquire-form {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">Wanderlust Travel</div>
+    <div class="nav">
+        <a href="#" data-section="home">Home</a>
+        <a href="#" data-section="destinations">Destinations</a>
+        <a href="#" data-section="booking">Booking</a>
+        <a href="#" data-section="inquire">Inquire</a>
+        <a href="#" data-section="analytics">Analytics</a>
+    </div>
+    <div class="hero">
+        <h1>Your Next Adventure Starts Here</h1>
+        <p>Discover breathtaking destinations, immersive experiences, and unforgettable memories waiting to be made.</p>
+        <a href="#" class="btn" data-section="destinations">Explore Destinations</a>
+        <a href="#" class="btn secondary" data-section="analytics">View Analytics</a>
+    </div>
+    <div class="stats">
+        <div><strong>6</strong> Destinations</div>
+        <div><strong>22.9M</strong> Annual Visitors</div>
+        <div><strong>4.9</strong> Average Rating</div>
+    </div>
+    <div class="content active" id="home">
+        <section class="search-section">
+            <h2>Find Your Next Destination</h2>
+            <div class="search-container">
+                <input type="text" id="location-input" placeholder="E.g., Eiffel Tower, Taj Mahal...">
+                <button id="search-btn">Search</button>
+            </div>
+            <div id="results-container" class="grid"></div>
+        </section>
+    </div>
+    <div class="content" id="destinations">
+        <div class="destinations">
+            <h2>Featured Destinations</h2>
+            <p>Handpicked locations that offer extraordinary experiences</p>
+            <div class="grid">
+                <div class="card">
+                    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRm6EbWAqbryRTykYhSIG2tnCB76wjTl8VcLg&s" alt="Kilimanjaro Trek">
+                    <div class="tour-content">
+                        <h3>Kilimanjaro Trek</h3>
+                        <p class="duration">8N / 9D • Jan</p>
+                        <p class="price">₹3,87,240</p>
+                        <p class="dates">1 Date Available</p>
+                    </div>
+                    <a href="#booking" class="book-btn">Book Online</a>
+                </div>
+                <div class="card">
+                    <img src="https://res.cloudinary.com/enchanting/q_70,f_auto,w_1024,h_682,c_fit/quark-web/2024/09/DO_pax_port_charcot_general_acaciajohnson.jpg" alt="Antarctica">
+                    <div class="tour-content">
+                        <h3>Antarctica</h3>
+                        <p class="duration">9N / 10D • Nov</p>
+                        <p class="price">₹3,22,350</p>
+                        <p class="dates">1 Date Available</p>
+                    </div>
+                    <a href="#booking" class="book-btn">Book Online</a>
+                </div>
+                <div class="card">
+                    <img src="https://static.toiimg.com/photo/103137972.cms" alt="Andaman">
+                    <div class="tour-content">
+                        <h3>Andaman With Swaraj Dweep</h3>
+                        <p class="duration">4N / 5D • Oct–Mar</p>
+                        <p class="price">₹59,990</p>
+                        <p class="dates">15 Dates Available</p>
+                    </div>
+                    <a href="#booking" class="book-btn">Book Online</a>
+                </div>
+            </div>
+        </div>
+        <div class="categories">
+            <h2>Explore by Category</h2>
+            <p>Find your perfect destination type</p>
+            <div class="grid">
+                <div class="card category-btn" data-category="beach">Beach</div>
+                <div class="card category-btn" data-category="mountain">Mountain</div>
+                <div class="card category-btn" data-category="city">City</div>
+                <div class="card category-btn" data-category="historical">Historical</div>
+                <div class="card category-btn" data-category="adventure">Adventure</div>
+                <div class="card category-btn" data-category="cultural">Cultural</div>
+            </div>
+            <div id="category-results" class="category-results hidden">
+                <h3 id="category-title"></h3>
+                <div id="category-grid" class="grid"></div>
+            </div>
+        </div>
+    </div>
+    <div class="content" id="booking">
+        <div class="booking-form">
+            <h2>Book Your Tour</h2>
+            <form>
+                <div class="form-group"><label>Full Name</label><input type="text" placeholder="Enter your full name" required></div>
+                <div class="form-group"><label>Email Address</label><input type="email" placeholder="Enter your email" required></div>
+                <div class="form-group"><label>Phone Number</label><input type="tel" placeholder="Enter your phone number" required></div>
+                <div class="form-group">
+                    <label>Select Tour Package</label>
+                    <select required>
+                        <option value="">-- Choose Package --</option>
+                        <option value="kilimanjaro">Kilimanjaro Trek</option>
+                        <option value="antarctica">Antarctica</option>
+                        <option value="andaman">Andaman With Swaraj Dweep</option>
+                        <option value="italy">Italy</option>
+                        <option value="tajmahal">Taj Mahal</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>Travel Date</label><input type="date" required></div>
+                <button type="submit" class="submit-btn">Confirm Booking</button>
+            </form>
+        </div>
+    </div>
+    <div class="content" id="inquire">
+        <div class="inquire-form">
+            <h2>Send Your Inquiry</h2>
+            <form>
+                <div class="form-group"><label>Full Name</label><input type="text" id="inquire-name" placeholder="Enter your full name" required></div>
+                <div class="form-group"><label>Email Address</label><input type="email" id="inquire-email" placeholder="Enter your email" required></div>
+                <div class="form-group"><label>Phone Number</label><input type="tel" id="inquire-phone" placeholder="Enter your phone number" required></div>
+                <div class="form-group"><label>Message</label><textarea id="inquire-message" placeholder="Enter your inquiry details" rows="5" required></textarea></div>
+                <button type="submit" class="submit-btn">Submit Inquiry</button>
+            </form>
+        </div>
+    </div>
+    <div class="content" id="analytics">
+        <div class="analytics">
+            <h2>Analytics Dashboard</h2>
+            <p>Visualize tourism trends and destination statistics</p>
+            <div class="grid">
+                <div class="card"><strong>Total Destinations</strong><br>12</div>
+                <div class="card"><strong>Avg Rating</strong><br>4.8</div>
+                <div class="card"><strong>Total Visitors</strong><br>78.2M</div>
+                <div class="card"><strong>Categories</strong><br>6</div>
+            </div>
+            <div class="chart">
+                <canvas id="visitorChart" width="800" height="400"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="footer">
+        <div>Wanderlust Travel</div>
+        <div><a href="#">Quick Links</a> | <a href="#">Contact</a></div>
+        <p>&copy; 2025 Wanderlust Travel. All rights reserved.</p>
+    </div>
+
+    <script>
+        document.querySelectorAll('.nav a, .hero .btn, .book-btn').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const section = link.getAttribute('data-section') || link.getAttribute('href').replace('#', '');
+                document.querySelectorAll('.content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                const activeSection = document.getElementById(section);
+                activeSection.classList.add('active');
+
+                if (section === 'inquire') {
+                    const tour = sessionStorage.getItem('selectedTour');
+                    if (tour) {
+                        const messageField = activeSection.querySelector('#inquire-message');
+                        if (messageField) {
+                            messageField.value = `Inquiry about: ${tour}\nPlease provide more details about this destination.`;
+                        }
+                    }
+                }
+
+                if (section === 'analytics' && typeof Chart !== 'undefined') {
+                    const ctx = document.getElementById('visitorChart').getContext('2d');
+                    if (!window.myChart) {
+                        window.myChart = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['Kilimanjaro', 'Antarctica', 'Andaman', 'Italy', 'Taj Mahal', 'Thailand'],
+                                datasets: [{
+                                    label: 'Annual Visitors (M)',
+                                    data: [1.5, 0.5, 3.9, 5.2, 2.8, 4.2],
+                                    backgroundColor: [
+                                        'rgba(106, 13, 173, 0.6)',
+                                        'rgba(138, 43, 226, 0.6)',
+                                        'rgba(75, 0, 130, 0.6)',
+                                        'rgba(153, 50, 204, 0.6)',
+                                        'rgba(186, 85, 211, 0.6)',
+                                        'rgba(221, 160, 221, 0.6)'
+                                    ]
+                                }]
+                            },
+                            options: {
+                                scales: { y: { beginAtZero: true } },
+                                responsive: true,
+                                maintainAspectRatio: false
+                            }
+                        });
+                    }
+                }
+
+                if (section !== 'destinations') {
+                    document.getElementById('category-results').classList.add('hidden');
+                }
+            });
+        });
+
+        const categoryButtons = document.querySelectorAll('.category-btn');
+        const categoryResults = document.getElementById('category-results');
+        const categoryTitle = document.getElementById('category-title');
+        const categoryGrid = document.getElementById('category-grid');
+
+        const destinationsData = {
+            beach: [
+                { name: "Andaman With Swaraj Dweep", description: "Crystal clear waters and white sandy beaches", image: "https://static.toiimg.com/photo/103137972.cms", duration: "4N / 5D • Oct–Mar", price: "₹59,990", dates: "15 Dates Available" },
+                { name: "Maldives Paradise", description: "Luxury overwater bungalows and coral reefs", image: "https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=800", duration: "5N / 6D • Year-round", price: "₹1,25,000", dates: "Multiple Dates" }
+            ],
+            mountain: [
+                { name: "Kilimanjaro Trek", description: "Summit Africa's highest peak", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRm6EbWAqbryRTykYhSIG2tnCB76wjTl8VcLg&s", duration: "8N / 9D • Jan", price: "₹3,87,240", dates: "1 Date Available" },
+                { name: "Himalayan Adventure", description: "Trek through the world's highest mountains", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ66nlLkiWuA7-bC65UxADytJr0Vr_k6E3JQg&s", duration: "7N / 8D • Mar–Oct", price: "₹2,15,000", dates: "8 Dates Available" }
+            ],
+            city: [
+                { name: "Singapore City Lights", description: "Modern architecture and vibrant nightlife", image: "https://images.pexels.com/photos/20049182/pexels-photo-20049182.jpeg?cs=srgb&dl=pexels-timo-volz-837240-20049182.jpg&fm=jpg", duration: "3N / 4D • Year-round", price: "₹85,000", dates: "20 Dates Available" },
+                { name: "Dubai Skyscrapers", description: "Future city with iconic landmarks", image: "https://cdn.twocontinents.com/The_Latest_Skyscrapers_in_Dubai_1_454976ea70.jpg", duration: "4N / 5D • Oct–Apr", price: "₹1,10,000", dates: "12 Dates Available" }
+            ],
+            historical: [
+                { name: "Egypt Pyramids", description: "Ancient wonders of the world", image: "https://www.thetimes.com/imageserver/image/%2Fmethode%2Ftimes%2Fprod%2Fweb%2Fbin%2F99fb9468-4b44-406d-a4c2-5646791b6367.jpg?crop=1600%2C900%2C0%2C0&resize=1200", duration: "6N / 7D • Oct–Mar", price: "₹1,80,000", dates: "10 Dates Available" },
+                { name: "Rome Eternal City", description: "Colosseum, Vatican, and Roman history", image: "https://www.aerlingus.com/hub/wp-content/uploads/2018/02/Rome-Autumn.jpg", duration: "5N / 6D • Year-round", price: "₹1,45,000", dates: "15 Dates Available" }
+            ],
+            adventure: [
+                { name: "Antarctica Expedition", description: "Penguins, icebergs, and polar adventure", image: "https://res.cloudinary.com/enchanting/q_70,f_auto,w_1024,h_682,c_fit/quark-web/2024/09/DO_pax_port_charcot_general_acaciajohnson.jpg", duration: "9N / 10D • Nov", price: "₹3,22,350", dates: "1 Date Available" },
+                { name: "Amazon Rainforest", description: "Wildlife safari and jungle exploration", image: "https://hips.hearstapps.com/hmg-prod/images/mata-atlantica-atlantic-forest-in-brazil-royalty-free-image-1668724621.jpg", duration: "6N / 7D • Jun–Oct", price: "₹2,50,000", dates: "6 Dates Available" }
+            ],
+            cultural: [
+                { name: "Japan Cultural Tour", description: "Temples, tea ceremonies, and traditions", image: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/dc/47/26/caption.jpg?w=500&h=400&s=1", duration: "7N / 8D • Mar–Nov", price: "₹2,20,000", dates: "14 Dates Available" },
+                { name: "India Heritage", description: "Taj Mahal and ancient cultural sites", image: "https://plus.unsplash.com/premium_photo-1661885523029-fc960a2bb4f3?fm=jpg&q=60&w=3000&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8dGFqJTIwbWFhYWx8ZW58MHx8MHx8fDA%3D", duration: "5N / 6D • Oct–Mar", price: "₹95,000", dates: "18 Dates Available" }
+            ]
+        };
+
+        categoryButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const category = button.getAttribute('data-category');
+                const categoryName = button.textContent;
+                categoryTitle.textContent = `${categoryName} Destinations`;
+                categoryResults.classList.remove('hidden');
+                const categoryDestinations = destinationsData[category] || [];
+                if (categoryDestinations.length > 0) {
+                    categoryGrid.innerHTML = categoryDestinations.map(dest => `
+                        <div class="card">
+                            <img src="${dest.image}" alt="${dest.name}" onerror="this.src='https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800'">
+                            <div class="tour-content">
+                                <h3>${dest.name}</h3>
+                                <p class="duration">${dest.duration}</p>
+                                <p class="price">${dest.price}</p>
+                                <p class="dates">${dest.dates}</p>
+                                <p>${dest.description}</p>
+                            </div>
+                            <a href="#booking" class="book-btn" data-tour="${dest.name}">Book Now</a>
+                        </div>
+                    `).join('');
+                } else {
+                    categoryGrid.innerHTML = '<div class="no-results">No destinations available for this category yet. Check back soon!</div>';
+                }
+                categoryResults.scrollIntoView({ behavior: 'smooth' });
+                categoryButtons.forEach(btn => btn.style.background = '');
+                button.style.background = 'linear-gradient(45deg, #6a0dad, #8a2be2)';
+                button.style.color = 'white';
+            });
+        });
+
+        const searchBtn = document.getElementById('search-btn');
+        const locationInput = document.getElementById('location-input');
+        const resultsContainer = document.getElementById('results-container');
+
+        const destinationInfo = {
+            'italy': { image: 'https://cdn.contexttravel.com/image/upload/w_1500,q_60/v1661527052/blog/Our%20Top%2013%20Venice%20Attractions%20and%20Their%20Histories:%20What%20They%20Are%20and%20Why%20You%20Need%20to%20Visit%20%20%28venice%20attractions%29/venice_attractions_hero.jpg', duration: '5N / 6D • Year-round', price: '₹1,45,000', dates: '15 Dates Available', description: 'Explore Rome, Venice, and Florence' },
+            'taj mahal': { image: 'https://plus.unsplash.com/premium_photo-1661885523029-fc960a2bb4f3?fm=jpg&q=60&w=3000&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MXx8dGFqJTIwbWFhYWx8ZW58MHx8MHx8fDA%3D', duration: '3N / 4D • Oct–Mar', price: '₹95,000', dates: '18 Dates Available', description: 'Visit the iconic Taj Mahal and Agra Fort' },
+            'eiffel tower': { image: 'https://images.unsplash.com/photo-1431274172761-fca41d930114?fm=jpg&q=60&w=3000&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', duration: '4N / 5D • Apr–Oct', price: '₹1,20,000', dates: '20 Dates Available', description: 'Discover Paris and the Eiffel Tower' },
+            'great wall': { image: 'https://www.travelandleisure.com/thmb/b2-ee45Q1DEjuzOa51XLhJ7Rfmc=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/great-wall-china-tourists-GWOC0417-10bddbf0783644c386178f62117b2132.jpg', duration: '6N / 7D • May–Sep', price: '₹1,80,000', dates: '10 Dates Available', description: 'Hike the Great Wall of China' }
+        };
+
+        searchBtn.addEventListener('click', () => {
+            const query = locationInput.value.trim().toLowerCase();
+            if (query) {
+                resultsContainer.innerHTML = '<p>Searching...</p>';
+                const requestUrl = `https://api.opencagedata.com/geocode/v1/json?q=${encodeURIComponent(query)}&key=14e09dffb45d4ddba9d08e65aad7fe20&limit=1`;
+                fetch(requestUrl)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.results && data.results.length > 0) {
+                            const place = data.results[0];
+                            const locationName = place.components.city || place.components.state || place.formatted.toLowerCase();
+                            const info = destinationInfo[locationName] || destinationInfo[query] || {
+                                image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=60',
+                                duration: 'Custom Duration',
+                                price: 'Contact Us',
+                                dates: 'Available Year-Round',
+                                description: 'Plan your trip to this beautiful location'
+                            };
+                            const cardHTML = `
+                                <div class="card">
+                                    <img src="${info.image}" alt="${place.formatted}" onerror="this.src='https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800'">
+                                    <div class="tour-content">
+                                        <h3>${place.formatted}</h3>
+                                        <p>${info.description}</p>
+                                        <p class="duration">${info.duration}</p>
+                                        <p class="price">${info.price}</p>
+                                        <p class="dates">${info.dates}</p>
+                                    </div>
+                                    <a href="#inquire" class="book-btn" data-tour="${place.formatted}">Inquire Now</a>
+                                </div>
+                            `;
+                            resultsContainer.innerHTML = cardHTML;
+                        } else {
+                            resultsContainer.innerHTML = '<p>Sorry, no results found. Please try another location.</p>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching data:', error);
+                        resultsContainer.innerHTML = '<p>An error occurred. Please try again later.</p>';
+                    });
+            } else {
+                alert('Please type a location into the search box before clicking search.');
+                resultsContainer.innerHTML = '<p>Please enter a location to search for.</p>';
+            }
+        });
+
+        document.querySelectorAll('.book-btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const tour = e.target.getAttribute('data-tour');
+                if (tour && e.target.getAttribute('href') === '#inquire') {
+                    sessionStorage.setItem('selectedTour', tour);
+                    const inquireSection = document.getElementById('inquire');
+                    if (inquireSection) {
+                        inquireSection.classList.add('active');
+                        const messageField = inquireSection.querySelector('#inquire-message');
+                        if (messageField) {
+                            messageField.value = `Inquiry about: ${tour}\nPlease provide more details about this destination.`;
+                        }
+                    }
+                }
+            });
+        });
+
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                alert('Booked Successfully! We will contact you soon with details.');
+            });
+        });
+    </script>
+</body>
+</html>
